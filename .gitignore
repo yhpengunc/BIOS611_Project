@@ -1,0 +1,5 @@
+# Local, independently versioned BIOS611 course reference repository.
+course-materials/
+
+# Operating-system metadata and temporary script output.
+.DS_Store
