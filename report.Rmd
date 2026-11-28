@@ -1,0 +1,577 @@
+---
+title: "Gallstone Disease: Body Fat and Metabolic Profiles"
+author: "Yihao Peng"
+toc-title: ""
+output:
+  html_document:
+    toc: true
+    toc_depth: 3
+    number_sections: false
+  pdf_document:
+    toc: true
+    toc_depth: 3
+    number_sections: false
+    latex_engine: xelatex
+fontsize: 11pt
+geometry: margin=1in
+header-includes:
+  - |
+    ```{=latex}
+    \usepackage{titling}
+    \pretitle{\begin{center}\fontsize{24}{28}\selectfont}
+    \posttitle{\par\end{center}\vskip 0.5em}
+    \preauthor{\begin{center}\fontsize{18}{22}\selectfont}
+    \postauthor{\par\end{center}}
+    \newenvironment{report-caption}{\small}{\par}
+    \newenvironment{report-artifact}
+      {\par\noindent\begin{minipage}{\linewidth}}
+      {\end{minipage}\par\medskip}
+    \makeatletter
+    \renewcommand{\tableofcontents}{\@starttoc{toc}\clearpage}
+    \makeatother
+    ```
+---
+
+<style>
+#header .author {
+  font-size: 24px;
+}
+.report-caption {
+  font-size: 13px;
+}
+</style>
+
+# 1. Introduction
+
+## 1.1 Background
+
+Gallstones are solid deposits that form in the gallbladder. They can develop
+when cholesterol crystallizes in bile, while incomplete gallbladder emptying
+can promote stone formation. Excess body fat, particularly abdominal fat,
+and abnormalities in glucose and lipid metabolism may be associated with
+gallstone disease. This project examines these relationships using
+body-composition measurements and blood glucose and lipid profiles.
+
+## 1.2 Dataset
+
+This project uses the public
+[UCI Gallstone dataset](https://archive.ics.uci.edu/dataset/1150/gallstone-1),
+collected at the Internal Medicine Outpatient Clinic of Ankara VM Medical Park
+Hospital in Turkey between June 2022 and June 2023. The downloaded workbook
+contains 319 participants, 38 explanatory variables, and one binary gallstone
+status variable. This study uses the body-fat and metabolic measurements described
+below.
+
+## 1.3 Research questions and selected variables
+
+**Question 1: How are body fat and fat distribution associated with gallstone
+status?**
+
+We selected body mass index (BMI), total body fat ratio (TBFR, %), total fat
+content (TFC), and visceral fat area (VFA) to describe body mass relative to
+height, body fat percentage, total fat amount, and visceral fat, respectively.
+
+**Question 2: How are blood glucose and lipid measurements associated with
+gallstone status?**
+
+We selected glucose to describe blood sugar levels and triglyceride,
+high-density lipoprotein (HDL), total cholesterol (TC), and low-density
+lipoprotein (LDL) to describe the blood lipid profile.
+
+Gallstone Status is the outcome for both questions.
+
+# 2. Analysis and Results
+
+## 2.1 Body fat and fat distribution
+
+### 2.1.1 Descriptive statistics
+
+BMI, TBFR, TFC, and VFA were summarized separately for participants with and
+without gallstones. Table 1 reports the median and the first and third
+quartiles (Q1 and Q3, the 25th and 75th percentiles). All 319 participants were
+retained, including observations at the extremes of the distributions.
+
+<div class="report-artifact" data-latex="true">
+
+```{r body-fat-table, echo=FALSE}
+body_summary <- read.csv("derived_data/body_fat_summary.csv")
+no_stones <- body_summary[body_summary$status == 0, ]
+stones <- body_summary[body_summary$status == 1, ]
+stones <- stones[match(no_stones$variable, stones$variable), ]
+format_quartiles <- function(x) {
+  sprintf("%.2f [%.2f, %.2f]", x$median, x$q1, x$q3)
+}
+display_table <- data.frame(
+  Variable = c("BMI", "TBFR (%)", "TFC", "VFA"),
+  No = format_quartiles(no_stones), Yes = format_quartiles(stones))
+names(display_table)[2:3] <- c(
+  paste0("No gallstones (n = ", no_stones$n[1], ")"),
+  paste0("Gallstones (n = ", stones$n[1], ")"))
+knitr::kable(display_table, align = c("l", "c", "c"))
+```
+
+<div class="report-caption" data-latex="true">
+
+**Table 1. Body-fat measurements by gallstone status.** Values are median
+[Q1, Q3]. TBFR is expressed as a percentage; the other measurements are
+displayed on their recorded scales.
+
+</div>
+
+</div>
+
+<div class="report-artifact" data-latex="true">
+
+```{r figure1, echo=FALSE, out.width="100%", fig.align="center"}
+knitr::include_graphics("figures/01_body_fat_distributions.png")
+```
+
+<div class="report-caption" data-latex="true">
+
+**Figure 1. Distributions of BMI, TBFR, TFC, and VFA by gallstone status.**
+Boxes show the median and middle 50% of values; whiskers extend to the most
+extreme observations within 1.5 interquartile ranges of the box. Each point
+represents one participant, with horizontal jitter to reduce overlap. All 319
+observations are retained. The panels use separate vertical scales.
+
+</div>
+
+</div>
+
+The gallstone group had higher median values for all four body-fat
+measurements.
+
+### 2.1.2 Correlations and principal component analysis
+
+Spearman correlations were calculated between BMI, TBFR, TFC, and VFA to
+assess their shared information. The four variables were then centered and
+scaled to a mean of zero and a standard deviation of one before PCA. All 319
+participants were included. The smallest number of principal components
+explaining at least 95% of the total variance was retained for UMAP. Gallstone
+status was not included in either method.
+
+```{r body-fat-pca-results, include=FALSE}
+body_pca <- readRDS("derived_data/body_fat_pca.rds")
+```
+
+<div class="report-artifact" data-latex="true">
+
+```{r body-fat-correlations, echo=FALSE}
+knitr::kable(body_pca$spearman, digits = 2, align = rep("c", 4))
+```
+
+<div class="report-caption" data-latex="true">
+
+**Table 2. Spearman correlations between body-fat measurements.** Coefficients
+were calculated across all 319 participants. Larger positive values indicate
+that participants with higher values of one measurement tend to have higher
+values of the other.
+
+</div>
+
+</div>
+
+All pairwise correlations were positive, ranging from
+`r sprintf("%.2f", min(body_pca$spearman[lower.tri(body_pca$spearman)]))` to
+`r sprintf("%.2f", max(body_pca$spearman[lower.tri(body_pca$spearman)]))`.
+BMI and TFC had the strongest correlation, while TBFR and VFA had the weakest.
+These correlations indicate considerable shared information among the four
+measurements.
+
+<div class="report-artifact" data-latex="true">
+
+```{r figure2, echo=FALSE, out.width="100%", fig.align="center"}
+knitr::include_graphics("figures/02_pca_scree.png")
+```
+
+<div class="report-caption" data-latex="true">
+
+**Figure 2. Scree plot of PCA for body-fat measurements.** The blue line shows
+the variance explained by each component, and the orange line shows cumulative
+variance. The horizontal dotted line marks the 95% cumulative target. The
+vertical dashed line marks the number of retained components.
+
+</div>
+
+</div>
+
+PC1 explained `r sprintf("%.1f", 100 * body_pca$variance[1])`% of the variance
+and PC2 explained `r sprintf("%.1f", 100 * body_pca$variance[2])`%, together
+accounting for `r sprintf("%.1f", 100 * sum(body_pca$variance[1:2]))`%.
+We therefore retained `r body_pca$n_components` components.
+
+### 2.1.3 UMAP visualization
+
+UMAP was applied to the retained PC scores to visualize body-fat profiles in
+two dimensions.
+
+<div class="report-artifact" data-latex="true">
+
+```{r figure3, echo=FALSE, out.width="100%", fig.align="center"}
+knitr::include_graphics("figures/03_body_fat_umap.png")
+```
+
+<div class="report-caption" data-latex="true">
+
+**Figure 3. UMAP visualization of the retained body-fat principal components.**
+Each point represents one participant, colored by gallstone status.
+
+</div>
+
+</div>
+
+Participants from both gallstone groups were represented throughout the curved
+embedding.
+This overlap raises the possibility that these body-fat measurements alone
+may have limited ability to distinguish gallstone status.
+
+### 2.1.4 Multivariable logistic regression
+
+We fitted one logistic regression model with BMI, TBFR, TFC, and VFA entered
+together to examine their associations with gallstone status and their joint
+ability to distinguish the two groups. Predictors were standardized so that
+odds ratios (ORs) represent a one-standard-deviation increase, holding the
+other three measurements constant.
+
+```{r body-fat-logistic-results, include=FALSE}
+body_logistic <- readRDS("derived_data/body_fat_logistic.rds")
+logistic_coefficients <- body_logistic$coefficients
+tbfr_result <- logistic_coefficients[logistic_coefficients$variable == "TBFR", ]
+```
+
+<div class="report-artifact" data-latex="true">
+
+```{r body-fat-logistic-table, echo=FALSE}
+logistic_display <- data.frame(
+  Variable = logistic_coefficients$variable,
+  OR = sprintf("%.2f", logistic_coefficients$odds_ratio),
+  CI = sprintf("%.2f to %.2f", logistic_coefficients$lower, logistic_coefficients$upper),
+  P = ifelse(logistic_coefficients$p_value < .001, "<0.001",
+             sprintf("%.3f", logistic_coefficients$p_value)))
+names(logistic_display) <- c("Variable", "OR", "95% CI", "p-value")
+knitr::kable(logistic_display, align = c("l", "c", "c", "c"))
+```
+
+<div class="report-caption" data-latex="true">
+
+**Table 3. Multivariable logistic regression of gallstone status on body-fat measurements.**
+ORs are per one-standard-deviation increase and are adjusted for the other
+three measurements. Confidence intervals and p-values use Wald methods. The
+model includes all 319 participants.
+
+</div>
+
+</div>
+
+Higher TBFR was associated with higher odds of gallstones after accounting for
+the other three measurements (OR
+`r sprintf("%.2f", tbfr_result$odds_ratio)`, 95% CI
+`r sprintf("%.2f", tbfr_result$lower)` to `r sprintf("%.2f", tbfr_result$upper)`).
+A one-standard-deviation increase in TBFR corresponds to approximately
+`r sprintf("%.2f", tbfr_result$sd)` percentage points. The confidence intervals
+for BMI, TFC, and VFA included 1. Strong correlations among the predictors make
+their individual associations difficult to separate; the ORs below 1 for BMI
+and TFC should not be interpreted as protective effects.
+
+We evaluated discrimination using stratified five-fold cross-validation,
+with standardization estimated within each training fold. Each participant's
+predicted probability was obtained from a model fitted without that
+participant's fold.
+
+<div class="report-artifact" data-latex="true">
+
+```{r figure4, echo=FALSE, out.width="85%", fig.align="center"}
+knitr::include_graphics("figures/04_body_fat_logistic_roc.png")
+```
+
+<div class="report-caption" data-latex="true">
+
+**Figure 4. Cross-validated ROC curve for the multivariable logistic model.**
+The curve uses pooled out-of-fold predictions from all 319 participants.
+The dashed diagonal represents chance-level discrimination (AUC = 0.5).
+
+</div>
+
+</div>
+
+The cross-validated AUC was `r sprintf("%.3f", body_logistic$metrics["auc"])`.
+At a probability threshold of 0.5, accuracy was
+`r sprintf("%.1f", 100 * body_logistic$metrics["accuracy"])`%, sensitivity was
+`r sprintf("%.1f", 100 * body_logistic$metrics["sensitivity"])`%, and specificity
+was `r sprintf("%.1f", 100 * body_logistic$metrics["specificity"])`%.
+These results indicate limited discrimination by this four-variable logistic
+model, despite the positive association between TBFR and gallstone status.
+
+## 2.2 Blood glucose and lipid measurements
+
+### 2.2.1 Descriptive statistics
+
+Glucose, triglyceride, HDL, TC, and LDL were summarized by gallstone status
+using medians and the first and third quartiles. All 319 participants were
+included, with measurements retained on their recorded scales.
+
+<div class="report-artifact" data-latex="true">
+
+```{r metabolic-table, echo=FALSE}
+metabolic_summary <- read.csv("derived_data/metabolic_summary.csv")
+metabolic_no_stones <- metabolic_summary[metabolic_summary$status == 0, ]
+metabolic_stones <- metabolic_summary[metabolic_summary$status == 1, ]
+metabolic_stones <- metabolic_stones[match(metabolic_no_stones$variable,
+                                           metabolic_stones$variable), ]
+metabolic_display <- data.frame(
+  Variable = metabolic_no_stones$variable,
+  No = format_quartiles(metabolic_no_stones),
+  Yes = format_quartiles(metabolic_stones))
+names(metabolic_display)[2:3] <- c(
+  paste0("No gallstones (n = ", metabolic_no_stones$n[1], ")"),
+  paste0("Gallstones (n = ", metabolic_stones$n[1], ")"))
+knitr::kable(metabolic_display, align = c("l", "c", "c"))
+```
+
+<div class="report-caption" data-latex="true">
+
+**Table 4. Glucose and lipid measurements by gallstone status.** Values are
+median [Q1, Q3], displayed on their recorded scales.
+
+</div>
+
+</div>
+
+<div class="report-artifact" data-latex="true">
+
+```{r figure5, echo=FALSE, out.width="100%", fig.align="center"}
+knitr::include_graphics("figures/05_metabolic_distributions.png")
+```
+
+<div class="report-caption" data-latex="true">
+
+**Figure 5. Distributions of glucose and lipid measurements by gallstone status.**
+Boxes show the median and middle 50% of values; whiskers extend to the most
+extreme observations within 1.5 interquartile ranges of the box. Each point
+represents one participant, with horizontal jitter to reduce overlap. All 319
+observations are retained in each panel. The panels use separate vertical scales.
+
+</div>
+
+</div>
+
+Median glucose, triglyceride, and TC values were close between the two groups.
+The gallstone group had a higher median HDL
+(`r sprintf("%.1f", metabolic_stones$median[metabolic_stones$variable == "HDL"])`
+versus `r sprintf("%.1f", metabolic_no_stones$median[metabolic_no_stones$variable == "HDL"])`)
+and a lower median LDL
+(`r sprintf("%.1f", metabolic_stones$median[metabolic_stones$variable == "LDL"])`
+versus `r sprintf("%.1f", metabolic_no_stones$median[metabolic_no_stones$variable == "LDL"])`).
+
+### 2.2.2 Correlations among glucose and lipid measurements
+
+Spearman correlations were calculated across all participants to assess
+relationships among the five measurements.
+
+<div class="report-artifact" data-latex="true">
+
+```{r metabolic-correlations, echo=FALSE}
+metabolic_correlations <- as.matrix(read.csv("derived_data/metabolic_correlations.csv",
+                                            row.names = 1, check.names = FALSE))
+knitr::kable(metabolic_correlations, digits = 2, align = rep("c", 5))
+```
+
+<div class="report-caption" data-latex="true">
+
+**Table 5. Spearman correlations between glucose and lipid measurements.**
+Coefficients were calculated using all 319 participants. Positive values
+indicate that the two measurements tend to increase together; negative values
+indicate opposite tendencies.
+
+</div>
+
+</div>
+
+TC and LDL showed a strong positive correlation
+(Spearman $\rho$ = `r sprintf("%.2f", metabolic_correlations["TC", "LDL"])`), indicating
+substantial shared information. Triglyceride and HDL showed a moderate negative
+correlation ($\rho$ = `r sprintf("%.2f", metabolic_correlations["Triglyceride", "HDL"])`).
+Glucose had weak correlations with the lipid measurements.
+
+### 2.2.3 Principal component analysis
+
+The five glucose and lipid measurements were centered and scaled to a mean
+of zero and a standard deviation of one before PCA. We retained the smallest
+number of components explaining at least 95% of the total variance.
+Gallstone status was not included in PCA or UMAP.
+
+```{r metabolic-pca-results, include=FALSE}
+metabolic_pca <- readRDS("derived_data/metabolic_pca.rds")
+```
+
+<div class="report-artifact" data-latex="true">
+
+```{r figure6, echo=FALSE, out.width="100%", fig.align="center"}
+knitr::include_graphics("figures/06_metabolic_pca_scree.png")
+```
+
+<div class="report-caption" data-latex="true">
+
+**Figure 6. Scree plot of PCA for glucose and lipid measurements.** The blue
+line shows the variance explained by each component, and the orange line
+shows cumulative variance. The horizontal dotted line marks the 95%
+cumulative target. The vertical dashed line marks the number of retained
+components.
+
+</div>
+
+</div>
+
+PC1 explained `r sprintf("%.1f", 100 * metabolic_pca$variance[1])`% of the variance
+and PC2 explained `r sprintf("%.1f", 100 * metabolic_pca$variance[2])`%, together
+accounting for `r sprintf("%.1f", 100 * metabolic_pca$cumulative_variance[2])`%.
+The first three components explained
+`r sprintf("%.1f", 100 * metabolic_pca$cumulative_variance[3])`%, below the 95%
+target. We therefore retained `r metabolic_pca$n_components` components, which
+explained `r sprintf("%.1f", 100 * metabolic_pca$cumulative_variance[metabolic_pca$n_components])`%
+of the total variance.
+
+### 2.2.4 UMAP visualization
+
+UMAP was applied to the `r metabolic_pca$n_components` retained PC scores to
+visualize glucose and lipid profiles in two dimensions.
+
+<div class="report-artifact" data-latex="true">
+
+```{r figure7, echo=FALSE, out.width="100%", fig.align="center"}
+knitr::include_graphics("figures/07_metabolic_umap.png")
+```
+
+<div class="report-caption" data-latex="true">
+
+**Figure 7. UMAP visualization of the retained glucose and lipid principal components.**
+Each point represents one participant, colored by gallstone status.
+
+</div>
+
+</div>
+
+Participants with and without gallstones were interspersed across the UMAP
+embedding, with no clear separation by gallstone status.
+
+### 2.2.5 Multivariable logistic regression
+
+We fitted one logistic regression model with glucose, triglyceride, HDL, TC,
+and LDL entered together. Predictors were standardized so that odds ratios
+represent a one-standard-deviation increase, holding the other four
+measurements constant.
+
+```{r metabolic-logistic-results, include=FALSE}
+metabolic_logistic <- readRDS("derived_data/metabolic_logistic.rds")
+metabolic_coefficients <- metabolic_logistic$coefficients
+```
+
+<div class="report-artifact" data-latex="true">
+
+```{r metabolic-logistic-table, echo=FALSE}
+metabolic_logistic_display <- data.frame(
+  Variable = metabolic_coefficients$variable,
+  OR = sprintf("%.2f", metabolic_coefficients$odds_ratio),
+  CI = sprintf("%.2f to %.2f", metabolic_coefficients$lower, metabolic_coefficients$upper),
+  P = ifelse(metabolic_coefficients$p_value < .001, "<0.001",
+             sprintf("%.3f", metabolic_coefficients$p_value)))
+names(metabolic_logistic_display) <- c("Variable", "OR", "95% CI", "p-value")
+knitr::kable(metabolic_logistic_display, align = c("l", "c", "c", "c"))
+```
+
+<div class="report-caption" data-latex="true">
+
+**Table 6. Multivariable logistic regression of gallstone status on glucose and lipid measurements.**
+ORs are per one-standard-deviation increase and are adjusted for the other
+four measurements. Confidence intervals and p-values use Wald methods. The
+model includes all 319 participants.
+
+</div>
+
+</div>
+
+All five confidence intervals included 1, providing no clear evidence of
+individual associations after accounting for the other measurements. The
+strong correlation between TC and LDL limits the precision of their separate
+coefficient estimates.
+
+Discrimination was evaluated using the same stratified five-fold assignments
+as the body-fat model, with standardization estimated within each training
+fold.
+
+<div class="report-artifact" data-latex="true">
+
+```{r figure8, echo=FALSE, out.width="85%", fig.align="center"}
+knitr::include_graphics("figures/08_metabolic_logistic_roc.png")
+```
+
+<div class="report-caption" data-latex="true">
+
+**Figure 8. Cross-validated ROC curve for the glucose and lipid logistic model.**
+The curve uses pooled out-of-fold predictions from all 319 participants.
+The dashed diagonal represents chance-level discrimination (AUC = 0.5).
+
+</div>
+
+</div>
+
+The cross-validated AUC was `r sprintf("%.3f", metabolic_logistic$metrics["auc"])`,
+close to chance-level discrimination. At a probability threshold of 0.5,
+accuracy was `r sprintf("%.1f", 100 * metabolic_logistic$metrics["accuracy"])`%,
+sensitivity was `r sprintf("%.1f", 100 * metabolic_logistic$metrics["sensitivity"])`%,
+and specificity was `r sprintf("%.1f", 100 * metabolic_logistic$metrics["specificity"])`%.
+The AUC was numerically lower than the body-fat model's
+`r sprintf("%.3f", body_logistic$metrics["auc"])` under the same fold assignments.
+This five-variable logistic model showed little ability to distinguish
+gallstone status in the cross-validation evaluation.
+
+# 3. Discussion
+
+## 3.1 Interpretation of Findings
+
+The body-fat measurements were generally higher in participants with
+gallstones. TBFR showed a positive association after accounting for the other
+three body-fat measurements (OR `r sprintf("%.2f", tbfr_result$odds_ratio)`,
+95% CI `r sprintf("%.2f", tbfr_result$lower)` to
+`r sprintf("%.2f", tbfr_result$upper)` per standard deviation).
+The body-fat model nevertheless had limited discrimination, with a
+cross-validated AUC of `r sprintf("%.3f", body_logistic$metrics["auc"])`.
+This illustrates that an association at the group level does not necessarily
+allow accurate classification of individual participants.
+
+Median glucose, triglyceride, and TC values were similar between groups.
+The glucose and lipid model produced no clear individual associations
+and an AUC of `r sprintf("%.3f", metabolic_logistic$metrics["auc"])`, close to
+chance-level discrimination. These findings concern the selected measurements
+and the fitted model; they do not establish that glucose and lipid metabolism
+have no relationship with gallstones.
+
+PCA summarized substantial shared information among the body-fat measurements,
+while the glucose and lipid data required more components to meet the same
+variance threshold. PCA described variation without using gallstone status.
+The logistic models evaluated discrimination using the original selected
+measurements.
+Both UMAP plots showed substantial mixing of the two groups. Together with
+the cross-validation results, this suggests that the selected profiles provide
+limited separation of gallstone status in this dataset.
+
+## 3.2 Limitations
+
+The analysis included 319 participants from one clinic, which limits its
+generalizability. Temporal and causal relationships cannot be established from
+this observational analysis. Strong predictor correlations complicate the
+interpretation of individual coefficients, and extreme recorded values may
+influence PCA and regression estimates. The logistic models assumed linear
+relationships on the log-odds scale and did not include interactions.
+Performance was evaluated using one five-fold partition, without external
+validation.
+
+## 3.3 Future Directions
+
+Future work could verify extreme records against the source and examine
+whether justified transformations change the results. Regularized logistic
+regression could address correlated predictors, while tree-based models could
+explore nonlinear relationships. A model combining the two selected groups
+could also test whether they provide complementary information. Repeated
+cross-validation and evaluation in a larger independent sample would help assess
+whether any improvement is reproducible.

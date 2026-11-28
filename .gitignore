@@ -1,5 +1,18 @@
-# Local, independently versioned BIOS611 course reference repository.
-course-materials/
-
-# Operating-system metadata and temporary script output.
+# Local operating-system and R session files.
 .DS_Store
+.Rhistory
+.RData
+.Rproj.user/
+Rplots.pdf
+
+# Intermediate outputs, rebuilt by the Makefile.
+derived_data/
+figures/
+report.tex
+report.log
+report.aux
+report.out
+report.toc
+report_files/
+report.knit.md
+report.utf8.md
