@@ -1,0 +1,11 @@
+"variable","status","group","n","median","q1","q3"
+"Glucose",0,"No gallstones",161,99,93,110
+"Glucose",1,"Gallstones",158,97,91,107.75
+"Triglyceride",0,"No gallstones",161,119,82,188
+"Triglyceride",1,"Gallstones",158,118.5,89,163.75
+"HDL",0,"No gallstones",161,45,38,54
+"HDL",1,"Gallstones",158,47.5,43,58
+"TC",0,"No gallstones",161,199,172,234
+"TC",1,"Gallstones",158,198,173,230.75
+"LDL",0,"No gallstones",161,125,105,152
+"LDL",1,"Gallstones",158,119,95,148.75

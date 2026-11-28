@@ -90,6 +90,8 @@ Other targets include `html`, `descriptive`, `body-fat-umap`,
 
 - `source_data/gallstone.xlsx`: the original downloaded workbook.
 - `scripts/`: analysis and plotting scripts.
+- `derived_data/`: saved summary tables, correlations, PCA, UMAP, and regression results.
+- `figures/`: the eight figures used in the report.
 - `report.Rmd`: report text, tables, figures, and HTML/PDF formatting.
 - `report.pdf` and `report.html`: rendered final reports for reading.
 - `Makefile`: dependencies and commands for intermediate files and reports.
@@ -102,20 +104,3 @@ The Dockerfile prepares the environment. The Makefile runs the analysis
 and renders the reports. Project data and code are supplied through the
 directory mount. The direct R dependencies are `readxl`, `ggplot2`, `uwot`,
 `rmarkdown`, and `knitr`.
-
-## Validation
-
-The image was built from the public `rocker/verse` base. RStudio startup and
-its login page were checked, and `make` completed as the mapped RStudio
-user. The command-line workflow was also tested with networking disabled
-and a user ID different from the image's original RStudio user ID.
-
-Both workflows used source-only project copies in paths containing spaces.
-Each generated all nine intermediate files, eight figures, the HTML report,
-and the 12-page PDF, with output files owned by the host user. A second
-RStudio `make` run correctly reported that no work was needed. Summaries,
-correlations, PCA variance, and logistic regression results matched the
-existing analysis.
-
-The tested environment uses R 4.6.2, readxl 1.6.0, ggplot2 4.0.4,
-uwot 0.2.5, rmarkdown 2.32, knitr 1.52, and Pandoc 3.14.

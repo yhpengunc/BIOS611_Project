@@ -5,9 +5,7 @@
 .Rproj.user/
 Rplots.pdf
 
-# Intermediate outputs, rebuilt by the Makefile.
-derived_data/
-figures/
+# Temporary report-rendering files.
 report.tex
 report.log
 report.aux

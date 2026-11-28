@@ -1,0 +1,9 @@
+"variable","status","group","n","median","q1","q3"
+"BMI",0,"No gallstones",161,27.7,24.8,31.4
+"BMI",1,"Gallstones",158,29.15,26.025,32.475
+"TBFR",0,"No gallstones",161,25.8,20.1,31.7
+"TBFR",1,"Gallstones",158,31.05,23.9925,36.015
+"TFC",0,"No gallstones",161,20.1,15.1,26.7
+"TFC",1,"Gallstones",158,24.75,18.625,29.75
+"VFA",0,"No gallstones",161,10.6,7.9,14.5
+"VFA",1,"Gallstones",158,12.485,9.1,15.795
